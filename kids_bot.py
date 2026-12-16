@@ -33,13 +33,15 @@ def run(cmd):
 
 
 def get_story():
-            "no brand names. Exactly 14 scenes. Each scene narration is 3 short Arabic "
-        "sentences. The last scene states the moral clearly. "
-        "Write a short children's story in simple, warm Arabic for ages 3 to 6. "
+    topic = random.choice(TOPICS)
+    hero = random.choice(HEROES)
+    prompt = (
+        "Write a children's story in simple, warm Arabic for ages 3 to 6. "
         f"Moral theme: {topic}. Main character: {hero}, plus one or two friends. "
-        "Rules: gentle and friendly, no violence, no scary scenes, no politics, "
-        "no brand names. Exactly 6 scenes. Each scene narration is 2 short Arabic "
-        "sentences. The last scene states the moral clearly. "
+        "Rules: gentle and friendly, no violence, no scary scenes, no politics, no brand names. "
+        "Exactly 14 scenes. Each scene narration is 3 short Arabic sentences. "
+        "The story has a beginning, a small problem, and a happy ending. "
+        "The last scene states the moral clearly. "
         "Return ONLY JSON in this shape: "
         '{"title": "Arabic title", "description": "Arabic description with the moral", '
         '"characters_look": "English description of how the characters look, to keep them consistent", '
