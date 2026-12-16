@@ -33,9 +33,8 @@ def run(cmd):
 
 
 def get_story():
-    topic = random.choice(TOPICS)
-    hero = random.choice(HEROES)
-    prompt = (
+            "no brand names. Exactly 14 scenes. Each scene narration is 3 short Arabic "
+        "sentences. The last scene states the moral clearly. "
         "Write a short children's story in simple, warm Arabic for ages 3 to 6. "
         f"Moral theme: {topic}. Main character: {hero}, plus one or two friends. "
         "Rules: gentle and friendly, no violence, no scary scenes, no politics, "
