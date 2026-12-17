@@ -10,7 +10,7 @@ on:
 jobs:
   make-story:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -22,7 +22,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg
-          pip install google-api-python-client google-auth requests edge-tts gTTS
+          pip install google-api-python-client google-auth requests edge-tts gTTS pillow
 
       - name: Make and upload a story
         run: python kids_bot.py
