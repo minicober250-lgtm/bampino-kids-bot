@@ -10,7 +10,7 @@ on:
 jobs:
   make-story:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -24,11 +24,11 @@ jobs:
       - name: Install packages
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg
-          pip install google-api-python-client google-auth requests edge-tts gTTS pillow
+          sudo apt-get install -y ffmpeg fonts-noto-core libfribidi0 libraqm0
+          pip install google-api-python-client google-auth requests edge-tts gTTS pillow arabic-reshaper python-bidi
 
-      - name: Make and upload a story
-        run: python story_bot.py
+      - name: Make and upload an episode
+        run: python episode.py
         env:
           PRIVACY: ${{ github.event.inputs.privacy }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
