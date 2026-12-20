@@ -1,4 +1,22 @@
 import sys, time
+import requests
+
+_orig_post = requests.post
+
+
+def _post(*args, **kwargs):
+    kwargs["timeout"] = 420
+    for _ in range(4):
+        try:
+            return _orig_post(*args, **kwargs)
+        except requests.exceptions.RequestException as e:
+            print("request error:", repr(e), flush=True)
+            time.sleep(15)
+    return _orig_post(*args, **kwargs)
+
+
+requests.post = _post
+
 import episode as ep
 import main as mn
 
