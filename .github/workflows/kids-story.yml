@@ -14,9 +14,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Show files
-        run: ls -la
-
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -28,10 +25,18 @@ jobs:
           pip install google-api-python-client google-auth requests edge-tts gTTS pillow arabic-reshaper python-bidi
 
       - name: Make and upload an episode
-        run: python main.py
+        run: python run_episode.py
         env:
           PRIVACY: ${{ github.event.inputs.privacy }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+
+      - name: Keep the video if the upload failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: episode
+          path: final.mp4
+          retention-days: 2
