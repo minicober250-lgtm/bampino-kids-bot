@@ -35,18 +35,22 @@ jobs:
           test -s work/hero.mp3
           test -s work/friend.mp3
 
-      - name: Render the 3D scene
+      - name: Render the 3D scene as PNG frames
         run: |
-          blender --background --python blender_3d_preview.py -- --output work/preview_silent.mp4
-          test -s work/preview_silent.mp4
-          ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height -of csv=p=0 work/preview_silent.mp4
+          mkdir -p work/frames
+          blender --background --python blender_3d_preview.py -- --output work/frames/frame_
+          test -s work/frames/frame_0001.png
+          test -s work/frames/frame_0192.png
 
-      - name: Mix dialogue and export preview
+      - name: Encode frames and mix character dialogue
         run: |
-          ffmpeg -y -i work/preview_silent.mp4 -i work/hero.mp3 -i work/friend.mp3 \
+          ffmpeg -y -framerate 24 -start_number 1 -i work/frames/frame_%04d.png \
+            -i work/hero.mp3 -i work/friend.mp3 \
             -filter_complex "[1:a]adelay=450|450[a1];[2:a]adelay=4200|4200[a2];[a1][a2]amix=inputs=2:duration=longest:normalize=0[a]" \
-            -map 0:v -map "[a]" -c:v copy -c:a aac -shortest work/bampino-3d-preview.mp4
+            -map 0:v -map "[a]" -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p \
+            -c:a aac -shortest work/bampino-3d-preview.mp4
           test -s work/bampino-3d-preview.mp4
+          ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height -of csv=p=0 work/bampino-3d-preview.mp4
           ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 work/bampino-3d-preview.mp4
 
       - name: Upload preview video
