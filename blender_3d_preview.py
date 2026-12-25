@@ -10,6 +10,7 @@ def arg_value(flag, default):
 output = os.path.abspath(arg_value("--output", "work/preview_silent.mp4"))
 os.makedirs(os.path.dirname(output), exist_ok=True)
 
+# Blender renders numbered PNG frames; FFmpeg encodes the final MP4 in the workflow.
 # Clean scene
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
