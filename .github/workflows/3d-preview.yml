@@ -1,6 +1,8 @@
 name: 3D preview
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
 
 jobs:
   render-3d-preview:
