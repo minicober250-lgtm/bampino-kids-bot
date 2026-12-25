@@ -1,6 +1,11 @@
 name: 3D preview
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "blender_3d_preview.py"
+      - ".github/workflows/3d-preview.yml"
   pull_request:
     branches: [main]
 
