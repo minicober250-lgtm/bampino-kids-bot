@@ -49,18 +49,31 @@ def get_story(kinds):
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {"responseMimeType": "application/json"},
     }
-    for _ in range(3):
-        r = requests.post(url, headers=headers, json=body, timeout=180)
-        if r.ok:
-            try:
-                parts = r.json()["candidates"][0]["content"]["parts"]
-                return json.loads("".join(p.get("text", "") for p in parts))
-            except Exception as e:
-                print("parse error:", e)
-        else:
-            print(r.status_code, r.text[:500])
-        time.sleep(10)
-    raise SystemExit("Story generation failed")
+    # Gemini can temporarily return 429/503 when shared capacity is busy.
+    # Retry transient API/network failures with increasing waits before failing the episode.
+    for attempt in range(6):
+        try:
+            r = requests.post(url, headers=headers, json=body, timeout=180)
+            if r.ok:
+                try:
+                    parts = r.json()["candidates"][0]["content"]["parts"]
+                    story = json.loads("".join(p.get("text", "") for p in parts))
+                    if not isinstance(story, dict) or not story.get("scenes"):
+                        raise ValueError("Gemini returned an empty or invalid story")
+                    return story
+                except (KeyError, IndexError, TypeError, ValueError, json.JSONDecodeError) as e:
+                    print("story response parse/validation error:", repr(e))
+            else:
+                print("Gemini API error:", r.status_code, r.text[:500])
+                if r.status_code not in (408, 429, 500, 502, 503, 504):
+                    raise SystemExit("Story generation failed with non-retryable HTTP status")
+        except requests.RequestException as e:
+            print("Gemini request error:", repr(e))
+        if attempt < 5:
+            delay = min(60, 10 * (attempt + 1))
+            print(f"Retrying story generation in {delay}s (attempt {attempt + 2}/6)")
+            time.sleep(delay)
+    raise SystemExit("Story generation failed after 6 attempts")
 
 
 def clean_story(story, kinds):
