@@ -38,6 +38,10 @@ story = {
 }
 
 os.makedirs("work", exist_ok=True)
+# Keep CI integration runs fast while exercising the same Blender scene/timeline pipeline.
+os.environ.setdefault("BAMPINO_3D_RENDER_FPS", "4")
+os.environ.setdefault("BAMPINO_3D_RENDER_WIDTH", "320")
+os.environ.setdefault("BAMPINO_3D_RENDER_HEIGHT", "180")
 duration, cast = mn.build_video(story, kinds, "work/pipeline-3d-test.mp4", renderer="blender3d")
 if not os.path.isfile("work/pipeline-3d-test.mp4") or os.path.getsize("work/pipeline-3d-test.mp4") < 10000:
     raise SystemExit("3D pipeline did not produce a valid video")
