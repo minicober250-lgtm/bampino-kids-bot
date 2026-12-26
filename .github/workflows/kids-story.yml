@@ -4,8 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       privacy:
-        description: "private or public"
-        default: "private"
+        description: "YouTube visibility"
+        type: choice
+        options:
+          - public
+          - private
+        default: "public"
+        required: true
 
 jobs:
   make-story:
@@ -18,16 +23,20 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install packages
+      - name: Install Blender, FFmpeg and Python packages
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-noto-core libfribidi0 libraqm0
+          sudo apt-get install -y blender ffmpeg fonts-noto-core libfribidi0 libraqm0 libegl1 libgl1 libgles2 libosmesa6
           pip install google-api-python-client google-auth requests edge-tts gTTS pillow arabic-reshaper python-bidi
 
-      - name: Make and upload an episode
+      - name: Make and upload a 3D episode only
         run: python run_episode.py
         env:
-          PRIVACY: ${{ github.event.inputs.privacy }}
+          VIDEO_RENDERER: blender3d
+          BAMPINO_3D_RENDER_FPS: "12"
+          BAMPINO_3D_RENDER_WIDTH: "480"
+          BAMPINO_3D_RENDER_HEIGHT: "270"
+          PRIVACY: ${{ inputs.privacy }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
@@ -37,6 +46,6 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: episode
+          name: episode-3d
           path: final.mp4
           retention-days: 2
