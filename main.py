@@ -216,8 +216,12 @@ def build_video(story, kinds, out_path, renderer="2d"):
         timeline_path = f"{WORK}/episode_timeline.json"
         frames_dir = f"{WORK}/blender_frames"
         os.makedirs(frames_dir, exist_ok=True)
+        render_fps = max(1, int(os.environ.get("BAMPINO_3D_RENDER_FPS", "12")))
+        render_width = max(160, int(os.environ.get("BAMPINO_3D_RENDER_WIDTH", "480")))
+        render_height = max(90, int(os.environ.get("BAMPINO_3D_RENDER_HEIGHT", "270")))
         payload = {
-            "duration": total, "render_fps": 12, "width": 480, "height": 270,
+            "duration": total, "render_fps": render_fps,
+            "width": render_width, "height": render_height,
             "cast": cast, "timeline": timeline,
         }
         with open(timeline_path, "w", encoding="utf-8") as f:
@@ -227,7 +231,7 @@ def build_video(story, kinds, out_path, renderer="2d"):
             "--timeline", timeline_path, "--output", f"{frames_dir}/frame_"
         ], check=True)
         ep.run([
-            "ffmpeg", "-y", "-framerate", "12", "-i", f"{frames_dir}/frame_%06d.png",
+            "ffmpeg", "-y", "-framerate", str(render_fps), "-i", f"{frames_dir}/frame_%06d.png",
             "-r", str(FPS), "-c:v", "libx264", "-preset", "veryfast", "-crf", "21",
             "-pix_fmt", "yuv420p", f"{WORK}/silent.mp4"
         ])
