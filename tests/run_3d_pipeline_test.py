@@ -1,4 +1,11 @@
 import os
+import sys
+
+# Running this file as "python tests/run_3d_pipeline_test.py" puts tests/
+# rather than the repository root on sys.path. The production modules live
+# one directory above, so add that directory explicitly before importing main.
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 import main as mn
 
 kinds = ["fox", "panda", "duck"]
