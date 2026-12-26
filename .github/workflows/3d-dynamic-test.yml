@@ -1,0 +1,39 @@
+name: Dynamic 3D episode renderer test
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/dynamic-blender-scenes]
+    paths:
+      - "blender_episode.py"
+      - "tests/3d_sample_timeline.json"
+      - ".github/workflows/3d-dynamic-test.yml"
+
+jobs:
+  render-dynamic-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender and FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender ffmpeg libegl1 libgl1 libgles2 libosmesa6
+      - name: Validate renderer syntax
+        run: python3 -m py_compile blender_episode.py
+      - name: Render changing characters, scenes and dialogue timing
+        run: |
+          mkdir -p work/frames
+          blender --background --python blender_episode.py -- --timeline tests/3d_sample_timeline.json --output work/frames/frame_
+          test -s work/frames/frame_000001.png
+          test -s work/frames/frame_000096.png
+      - name: Encode preview
+        run: |
+          ffmpeg -y -framerate 12 -i work/frames/frame_%06d.png -r 24 -c:v libx264 -preset veryfast -crf 21 -pix_fmt yuv420p work/dynamic-3d-test.mp4
+          ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height -of csv=p=0 work/dynamic-3d-test.mp4
+          ffprobe -v error -show_entries format=duration -of csv=p=0 work/dynamic-3d-test.mp4
+      - name: Upload dynamic 3D test
+        uses: actions/upload-artifact@v4
+        with:
+          name: bampino-dynamic-3d-test
+          path: work/dynamic-3d-test.mp4
+          retention-days: 7

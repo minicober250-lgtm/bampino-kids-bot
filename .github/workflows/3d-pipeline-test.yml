@@ -1,0 +1,39 @@
+name: 3D episode pipeline integration test
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/dynamic-blender-scenes]
+    paths:
+      - "main.py"
+      - "run_episode.py"
+      - "blender_episode.py"
+      - "tests/run_3d_pipeline_test.py"
+      - ".github/workflows/3d-pipeline-test.yml"
+
+jobs:
+  render-real-pipeline-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender, FFmpeg and Python dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender ffmpeg libegl1 libgl1 libgles2 libosmesa6
+          python3 -m pip install --upgrade pip
+          pip install pillow requests edge-tts gTTS arabic-reshaper python-bidi
+      - name: Validate Python files
+        run: python3 -m py_compile main.py run_episode.py episode.py blender_episode.py tests/run_3d_pipeline_test.py
+      - name: Render an episode through the real production timeline
+        run: python3 tests/run_3d_pipeline_test.py
+      - name: Verify final video streams
+        run: |
+          ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height -of csv=p=0 work/pipeline-3d-test.mp4
+          ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of csv=p=0 work/pipeline-3d-test.mp4
+          ffprobe -v error -show_entries format=duration -of csv=p=0 work/pipeline-3d-test.mp4
+      - name: Upload private CI preview artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: bampino-3d-pipeline-test
+          path: work/pipeline-3d-test.mp4
+          retention-days: 7
