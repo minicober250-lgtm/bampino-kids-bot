@@ -26,7 +26,12 @@ def main():
     print("Cast:", kinds)
     story = mn.get_story(kinds)
     print("Title:", story["title"])
-    total, cast = mn.build_video(story, kinds, "final.mp4", renderer=os.environ.get("VIDEO_RENDERER", "2d"))
+    # Production is intentionally 3D-only: if Blender fails, do not fall back
+    # to the old 2D renderer or upload a 2D episode.
+    renderer = os.environ.get("VIDEO_RENDERER", "blender3d")
+    if renderer != "blender3d":
+        raise SystemExit("Production upload is restricted to the Blender 3D renderer")
+    total, cast = mn.build_video(story, kinds, "final.mp4", renderer=renderer)
     print("Video length: %.0f seconds" % total, [c["name"] for c in cast], flush=True)
     for attempt in range(2):
         try:
