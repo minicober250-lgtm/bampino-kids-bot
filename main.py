@@ -109,7 +109,7 @@ def write_sfx(events, rains, total, path):
 
 
 # ---------------------------------------------------------------- build the episode
-def build_video(story, kinds, out_path):
+def build_video(story, kinds, out_path, renderer="2d"):
     cast, intro, scenes, outro = clean_story(story, kinds)
     voices = {}
     count = {"boy": 0, "girl": 0}
@@ -198,48 +198,73 @@ def build_video(story, kinds, out_path):
         w.writeframes(bytes(narr))
     write_sfx(sfx, rains, total, f"{WORK}/sfx.wav")
 
-    enc = subprocess.Popen(
-        ["ffmpeg", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W_}x{H_}", "-r", str(FPS),
-         "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p",
-         f"{WORK}/silent.mp4"], stdin=subprocess.PIPE, stderr=subprocess.DEVNULL)
-    nframes = int(total * FPS)
-    si, last_si = 0, -1
-    for f in range(nframes):
-        t = f / FPS
-        while si < len(timeline) - 1 and t >= timeline[si]["t1"]:
-            si += 1
-        sc = timeline[si]
-        if si != last_si:
-            show.reset_offsets()
-            show.reset_camera()
-            show.mood = sc["mood"]
-            last_si = si
-        st = None
-        for it in sc["items"]:
-            if it["start"] <= t < it["end"]:
-                idx = min(int((t - it["start"]) * FPS), len(it["env"]) - 1)
-                st = dict(speaker=it["who"], mouth=ep.mouth_of(it["env"][idx]), emotion=it["emotion"],
-                          action=it["action"], t_in=t - it["start"], text=it["text"])
-                break
-        ts, ln_ = t - sc["t0"], sc["t1"] - sc["t0"]
-        kind = sc["kind"]
-        if kind == "story":
-            im = show.story_frame(si, sc["setting"], t, ts, ln_, st, False)
-        elif kind == "party":
-            im = show.story_frame(si, sc["setting"], t, ts, ln_, st, True)
-        elif kind == "ball":
-            im = show.ball_frame(si, sc["setting"], t, ts, ln_, st)
-        elif kind == "chase":
-            im = show.chase_frame(si, sc["setting"], t, ts, ln_, st)
-        else:
-            lyric = None
-            if sc.get("lyrics"):
-                lyric = sc["lyrics"][min(len(sc["lyrics"]) - 1, int(ts / ln_ * len(sc["lyrics"])))]
-            im = show.dance_frame(si, sc["setting"], t, ts, ln_, st, bpm=sc.get("bpm", 112),
-                                  title=sc.get("title"), lyric=lyric)
-        enc.stdin.write(im.tobytes())
-    enc.stdin.close()
-    enc.wait()
+    if renderer == "blender3d":
+        # Export the actual generated cast, scene timeline, dialogue timings and mouth envelopes.
+        timeline_path = f"{WORK}/episode_timeline.json"
+        frames_dir = f"{WORK}/blender_frames"
+        os.makedirs(frames_dir, exist_ok=True)
+        payload = {
+            "duration": total, "render_fps": 12, "width": 480, "height": 270,
+            "cast": cast, "timeline": timeline,
+        }
+        with open(timeline_path, "w", encoding="utf-8") as f:
+            json.dump(payload, f, ensure_ascii=False)
+        subprocess.run([
+            "blender", "--background", "--python", "blender_episode.py", "--",
+            "--timeline", timeline_path, "--output", f"{frames_dir}/frame_"
+        ], check=True)
+        ep.run([
+            "ffmpeg", "-y", "-framerate", "12", "-i", f"{frames_dir}/frame_%06d.png",
+            "-r", str(FPS), "-c:v", "libx264", "-preset", "veryfast", "-crf", "21",
+            "-pix_fmt", "yuv420p", f"{WORK}/silent.mp4"
+        ])
+    elif renderer == "2d":
+        enc = subprocess.Popen(
+            ["ffmpeg", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W_}x{H_}", "-r", str(FPS),
+             "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p",
+             f"{WORK}/silent.mp4"], stdin=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        nframes = int(total * FPS)
+        si, last_si = 0, -1
+        for f in range(nframes):
+            t = f / FPS
+            while si < len(timeline) - 1 and t >= timeline[si]["t1"]:
+                si += 1
+            sc = timeline[si]
+            if si != last_si:
+                show.reset_offsets()
+                show.reset_camera()
+                show.mood = sc["mood"]
+                last_si = si
+            st = None
+            for it in sc["items"]:
+                if it["start"] <= t < it["end"]:
+                    idx = min(int((t - it["start"]) * FPS), len(it["env"]) - 1)
+                    st = dict(speaker=it["who"], mouth=ep.mouth_of(it["env"][idx]), emotion=it["emotion"],
+                              action=it["action"], t_in=t - it["start"], text=it["text"])
+                    break
+            ts, ln_ = t - sc["t0"], sc["t1"] - sc["t0"]
+            kind = sc["kind"]
+            if kind == "story":
+                im = show.story_frame(si, sc["setting"], t, ts, ln_, st, False)
+            elif kind == "party":
+                im = show.story_frame(si, sc["setting"], t, ts, ln_, st, True)
+            elif kind == "ball":
+                im = show.ball_frame(si, sc["setting"], t, ts, ln_, st)
+            elif kind == "chase":
+                im = show.chase_frame(si, sc["setting"], t, ts, ln_, st)
+            else:
+                lyric = None
+                if sc.get("lyrics"):
+                    lyric = sc["lyrics"][min(len(sc["lyrics"]) - 1, int(ts / ln_ * len(sc["lyrics"])))]
+                im = show.dance_frame(si, sc["setting"], t, ts, ln_, st, bpm=sc.get("bpm", 112),
+                                      title=sc.get("title"), lyric=lyric)
+            enc.stdin.write(im.tobytes())
+        enc.stdin.close()
+        if enc.wait() != 0:
+            raise RuntimeError("2D video encoder failed")
+    else:
+        raise ValueError("renderer must be '2d' or 'blender3d'")
+
 
     music = ep.pick_music()
     cmd = ["ffmpeg", "-y", "-i", f"{WORK}/silent.mp4", "-i", f"{WORK}/narration.wav",
