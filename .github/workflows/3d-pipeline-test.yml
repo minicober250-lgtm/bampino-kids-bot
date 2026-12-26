@@ -2,7 +2,7 @@ name: 3D episode pipeline integration test
 on:
   workflow_dispatch:
   push:
-    branches: [feature/dynamic-blender-scenes]
+    branches: [feature/dynamic-blender-scenes, production/3d-only]
     paths:
       - "main.py"
       - "run_episode.py"
