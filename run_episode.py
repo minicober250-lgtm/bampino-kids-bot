@@ -1,4 +1,4 @@
-import sys, time
+import os, sys, time
 import requests
 
 _orig_post = requests.post
@@ -26,7 +26,7 @@ def main():
     print("Cast:", kinds)
     story = mn.get_story(kinds)
     print("Title:", story["title"])
-    total, cast = mn.build_video(story, kinds, "final.mp4")
+    total, cast = mn.build_video(story, kinds, "final.mp4", renderer=os.environ.get("VIDEO_RENDERER", "2d"))
     print("Video length: %.0f seconds" % total, [c["name"] for c in cast], flush=True)
     for attempt in range(2):
         try:
