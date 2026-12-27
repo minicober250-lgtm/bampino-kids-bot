@@ -1,3 +1,4 @@
+
 name: kids-story
 
 on:
@@ -12,10 +13,18 @@ on:
         default: "public"
         required: true
 
+  schedule:
+    - cron: "0 6,12,18 * * *"
+
+concurrency:
+  group: bampino-kids-production
+  cancel-in-progress: false
+
 jobs:
   make-story:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+
     steps:
       - uses: actions/checkout@v4
 
@@ -36,7 +45,7 @@ jobs:
           BAMPINO_3D_RENDER_FPS: "12"
           BAMPINO_3D_RENDER_WIDTH: "480"
           BAMPINO_3D_RENDER_HEIGHT: "270"
-          PRIVACY: ${{ inputs.privacy }}
+          PRIVACY: ${{ inputs.privacy || 'public' }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
